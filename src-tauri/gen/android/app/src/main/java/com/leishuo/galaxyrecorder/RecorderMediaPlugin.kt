@@ -38,8 +38,6 @@ import app.tauri.annotation.*
 import app.tauri.plugin.*
 import com.google.zxing.*
 import com.google.zxing.common.HybridBinarizer
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONObject
 import java.io.*
 import java.util.concurrent.Executors
@@ -50,7 +48,8 @@ import java.util.concurrent.Executors
     Permission(alias = "wifi", strings = [Manifest.permission.ACCESS_FINE_LOCATION]),
     Permission(alias = "nearby", strings = [Manifest.permission.NEARBY_WIFI_DEVICES]),
     Permission(alias = "storage", strings = [Manifest.permission.WRITE_EXTERNAL_STORAGE]),
-    Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS])
+    Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS]),
+    Permission(alias = "camera", strings = [Manifest.permission.CAMERA])
 ])
 @UnstableApi
 class RecorderMediaPlugin(private val activity: Activity) : Plugin(activity) {
@@ -80,6 +79,7 @@ class RecorderMediaPlugin(private val activity: Activity) : Plugin(activity) {
     private val hideControls = Runnable { controlsState.timeout(player?.playWhenReady==true);fullscreenControls?.visibility=if(controlsState.visible)View.VISIBLE else View.GONE }
     private var updateControls: Runnable? = null
     private var notificationRequested = false
+    private var scanScanner: RecorderScanner? = null
     private val editor = NativeEditor(activity)
     private var wifiCallback: ConnectivityManager.NetworkCallback? = null
     override fun load(webView: WebView) {
@@ -232,7 +232,10 @@ class RecorderMediaPlugin(private val activity: Activity) : Plugin(activity) {
                     } catch (e: Exception) { restore?.invoke(); invoke.reject(e.message) }
                 }
                 "cancelExport" -> activity.runOnUiThread { editor.cancel(); invoke.resolve(json()) }
-                "scan" -> startActivityForResult(invoke, ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("扫描车机热点二维码").setBeepEnabled(false).setOrientationLocked(false).createScanIntent(activity), "scanResult")
+                "scan" -> {
+                    if (getPermissionState("camera") != PermissionState.GRANTED) { requestPermissionForAlias("camera", invoke, "cameraPermissionResult"); return }
+                    startScan(invoke)
+                }
                 "scanImage" -> startActivityForResult(invoke, Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), "imageResult")
                 "openWifi" -> { activity.startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); invoke.resolve(json()) }
                 "releaseWifi" -> { releaseWifi(); invoke.resolve(json()) }
@@ -270,7 +273,25 @@ class RecorderMediaPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(json("uri" to uri.toString(), "label" to (DocumentFile.fromTreeUri(activity, uri)?.name ?: "已授权保存目录")))
         } catch (e: Exception) { invoke.reject(e.message) }
     }
-    @ActivityCallback fun scanResult(invoke: Invoke, result: ActivityResult) { invoke.resolve(json("text" to ScanContract().parseResult(result.resultCode, result.data).contents)) }
+    @PermissionCallback fun cameraPermissionResult(invoke: Invoke) {
+        if (getPermissionState("camera") == PermissionState.GRANTED) startScan(invoke) else invoke.reject("未获得相机权限，无法扫码")
+    }
+    private fun startScan(invoke: Invoke) {
+        closeScanner()
+        var created: RecorderScanner? = null
+        val scanner = RecorderScanner(activity) { outcome ->
+            if (created === scanScanner) scanScanner = null
+            when (outcome) {
+                is ScanOutcome.Scanned -> invoke.resolve(json("text" to outcome.text, "cancelled" to false))
+                ScanOutcome.Cancelled -> invoke.resolve(json("text" to null, "cancelled" to true))
+                is ScanOutcome.Failed -> invoke.reject(outcome.message)
+            }
+        }
+        created = scanner
+        scanScanner = scanner
+        try { scanner.start() } catch (error: Exception) { scanScanner = null; invoke.reject(error.message ?: "无法启动扫码") }
+    }
+    private fun closeScanner() { scanScanner?.close(); scanScanner = null }
     @ActivityCallback fun logsResult(invoke: Invoke, result: ActivityResult) {
         val uri = result.data?.data?.takeIf { result.resultCode == Activity.RESULT_OK }
         if (uri == null) { invoke.resolve(json("cancelled" to true)); return }
@@ -462,8 +483,9 @@ class RecorderMediaPlugin(private val activity: Activity) : Plugin(activity) {
         h.post { fit() }
     }
     private fun close() { previousVolumeStream?.let{activity.volumeControlStream=it};previousVolumeStream=null;setFullscreen(false); player?.release(); player = null; host?.let { (it.parent as? ViewGroup)?.removeView(it) }; host = null; texture = null; previousOrientation?.let { activity.requestedOrientation = it }; previousOrientation = null }
-    override fun onPause(activity: AppCompatActivity) { player?.pause() }
-    override fun onDestroy(activity: AppCompatActivity) { close(); if (!ForegroundWork.downloadsActive()) { editor.cancel(); workers.shutdownNow() } }
+    override fun onPause(activity: AppCompatActivity) { player?.pause(); scanScanner?.pauseCamera() }
+    override fun onResume(activity: AppCompatActivity) { scanScanner?.resumeCamera() }
+    override fun onDestroy(activity: AppCompatActivity) { closeScanner(); close(); if (!ForegroundWork.downloadsActive()) { editor.cancel(); workers.shutdownNow() } }
     private fun save(data: Map<String, Any?>): JSObject {
         val input = ownedUri(data.text("path")); val name = File(data.text("name")).name.ifBlank { "行车录像.mp4" }
         val resolver = activity.contentResolver
@@ -517,41 +539,49 @@ class RecorderMediaPlugin(private val activity: Activity) : Plugin(activity) {
     private fun connectWifi(data: Map<String, Any?>, invoke: Invoke) {
         if(Looper.myLooper()!=Looper.getMainLooper()){activity.runOnUiThread{try{connectWifi(data,invoke)}catch(e:Exception){invoke.reject(e.message)}};return}
         val searching=data["search"]==true
-        val ssid = data.text("ssid"); val password = data.text("password"); require(searching || ssid.isNotBlank() && ssid.length <= 32)
-        require(password.isEmpty() || password.length in 8..63){"Wi-Fi 密码需要 8–63 个字符"}
+        val ssid = data.text("ssid"); val password = data.text("password")
+        val type = RecorderHotspot.type(data,password); val hidden = RecorderHotspot.hidden(data)
+        require(searching || ssid.isNotBlank() && ssid.length <= 32){"二维码中的热点名称不正确"}
+        if(type=="NOPASS") require(password.isEmpty()){"此热点没有密码"}
+        else require(password.length in 8..63){"Wi-Fi 密码需要 8–63 个字符"}
         if (Build.VERSION.SDK_INT >= 29) {
             val manager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             releaseWifi()
             val specifier = WifiNetworkSpecifier.Builder().apply {
-                if(searching)setSsidPattern(android.os.PatternMatcher("[Gg][Ee][Ee][Ll][Yy]_.*",android.os.PatternMatcher.PATTERN_ADVANCED_GLOB))else setSsid(ssid)
-                if (password.isNotEmpty()) setWpa2Passphrase(password)
+                if(searching)setSsidPattern(android.os.PatternMatcher("[Gg][Ee][Ee][Ll][Yy]_.*",android.os.PatternMatcher.PATTERN_ADVANCED_GLOB))else{setSsid(ssid);setIsHiddenSsid(hidden)}
+                when(RecorderHotspot.passphrase(type)){
+                    "WPA3" -> if(Build.VERSION.SDK_INT>=30)setWpa3Passphrase(password) else setWpa2Passphrase(password)
+                    "NOPASS" -> Unit
+                    else -> setWpa2Passphrase(password)
+                }
             }.build()
             val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).setNetworkSpecifier(specifier).build()
             val callback = object : ConnectivityManager.NetworkCallback() {
                 private var resolved = false
-                @Synchronized private fun ready(network: Network, properties: LinkProperties?) {
-                    if (resolved || wifiCallback !== this || properties?.linkAddresses?.none { RecorderAddresses.local(it.address) } != false) return
-                    RecorderWifiSelection.requested=network
-                    resolved=true
-                    if (manager.bindProcessToNetwork(network)) invoke.resolve(json("connected" to true)) else invoke.reject("未能连接热点，请重试")
-                }
+                @Synchronized private fun succeed() { if(resolved||wifiCallback!==this)return;resolved=true;invoke.resolve(json("connected" to true)) }
                 @Synchronized private fun failed(message:String) { if(wifiCallback===this && !resolved){resolved=true;invoke.reject(message)} }
                 override fun onAvailable(network: Network) {
                     if(wifiCallback!==this)return
                     RecorderWifiSelection.requested=network
-                    ready(network,manager.getLinkProperties(network))
-                    ui.postDelayed({ failed("热点尚未准备好，请稍后重试连接") },15000)
+                    // The system already provided the hotspot; keep the app on it and let the
+                    // recorder discovery wait for the address instead of failing here.
+                    if(manager.bindProcessToNetwork(network))succeed() else failed("未能连接热点，请重试")
                 }
-                override fun onLinkPropertiesChanged(network:Network,properties:LinkProperties) {ready(network,properties)}
+                override fun onLinkPropertiesChanged(network:Network,properties:LinkProperties) {
+                    if(wifiCallback!==this)return
+                    RecorderWifiSelection.requested=network
+                    if(!resolved)manager.bindProcessToNetwork(network)
+                }
                 override fun onLost(network: Network) { if(RecorderWifiSelection.requested==network)RecorderWifiSelection.requested=null;failed("车机热点已断开，请重新连接") }
-                override fun onUnavailable() { failed("热点连接未完成，请在系统 Wi-Fi 中确认") }
-            }; wifiCallback = callback; manager.requestNetwork(request, callback, 30000)
+                override fun onUnavailable() { failed("热点连接未完成，请确认热点已开启，或在系统无线网络设置中连接") }
+            }; wifiCallback = callback; manager.requestNetwork(request, callback, 60000)
         } else {
             if(searching){legacyRecorderScan(data,invoke);return}
-            @Suppress("DEPRECATION") val config = WifiConfiguration().apply { SSID = "\"${ssid.replace("\"", "\\\"")}\""; if (password.isEmpty()) allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE) else preSharedKey = "\"${password.replace("\"", "\\\"")}\"" }
+            if(type=="WPA3"||type=="SAE"){invoke.reject("当前安卓版本不支持此热点加密方式，请在系统无线网络设置中连接");return}
+            @Suppress("DEPRECATION") val config = WifiConfiguration().apply { SSID = "\"${ssid.replace("\"", "\\\"")}\""; hiddenSSID = hidden; if (password.isEmpty()) allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE) else { preSharedKey = "\"${password.replace("\"", "\\\"")}\""; allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK) } }
             @Suppress("DEPRECATION") val wifi = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             @Suppress("DEPRECATION") val id = wifi.addNetwork(config)
-            @Suppress("DEPRECATION") check(id >= 0 && wifi.enableNetwork(id, true)) { "请在系统 Wi-Fi 中连接热点" }
+            @Suppress("DEPRECATION") check(id >= 0 && wifi.enableNetwork(id, true)) { "系统未接受热点配置，请在无线网络设置中连接" }
             invoke.resolve(json("connected" to true))
         }
     }

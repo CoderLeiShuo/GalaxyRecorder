@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吉行影记 · 改版预览</title>
+<style>
+/* ============================================================
+   单一 Token 源 —— 整套 UI 只在这里定义颜色/圆角/阴影/间距
+   深浅色只有这一处切换，不再像现版那样绿系/蓝系两套互相覆盖
+   ============================================================ */
+:root{
+  --primary:#2C80FF; --primary-strong:#1A63DB; --on-primary:#fff;
+  --primary-container:#DFEAFF; --on-primary-container:#0B3C86;
+  --surface:#F5F7FB; --surface-1:#FFFFFF; --surface-2:#EDF1F8; --surface-3:#E3E9F3;
+  --on-surface:#121821; --on-surface-2:#58636F; --on-surface-3:#8A94A1;
+  --outline:#DCE2EC; --outline-strong:#C3CCDA;
+  --success:#159A5B; --success-container:#DCF5E8;
+  --danger:#CE3B33; --danger-container:#FCE4E2;
+  --warning:#B4740B; --warning-container:#FCEFD6;
+  --scrim:rgba(10,18,32,.45);
+  --r-xl:28px; --r-lg:22px; --r-md:16px; --r-sm:11px; --r-pill:999px;
+  --sh-1:0 1px 2px rgba(14,30,58,.05),0 6px 18px rgba(14,30,58,.06);
+  --sh-2:0 2px 6px rgba(14,30,58,.08),0 18px 40px rgba(14,30,58,.12);
+  --hero:linear-gradient(150deg,#3B8BFF 0%,#2C6FE8 46%,#1E4FBF 100%);
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",system-ui,sans-serif;
+}
+[data-theme=dark]{
+  --primary:#8FB8FF; --primary-strong:#B9D0FF; --on-primary:#06204A;
+  --primary-container:#1D3A66; --on-primary-container:#D6E5FF;
+  --surface:#0D1117; --surface-1:#161C25; --surface-2:#1E2632; --surface-3:#28313F;
+  --on-surface:#E8EDF5; --on-surface-2:#A6B0BE; --on-surface-3:#77828F;
+  --outline:#2B3441; --outline-strong:#3A4655;
+  --success:#5CD39A; --success-container:#16362A;
+  --danger:#FF9A92; --danger-container:#3B1E1C;
+  --warning:#F0BC6A; --warning-container:#382B14;
+  --scrim:rgba(0,0,0,.6);
+  --sh-1:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  --sh-2:0 2px 6px rgba(0,0,0,.45),0 18px 40px rgba(0,0,0,.5);
+  --hero:linear-gradient(150deg,#1E4E9E 0%,#173B7C 46%,#10274F 100%);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:var(--font);color:var(--on-surface);background:var(--surface);
+  -webkit-font-smoothing:antialiased;display:flex;min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(1100px 620px at 12% -8%,color-mix(in srgb,var(--primary) 16%,transparent),transparent 62%),
+    radial-gradient(900px 520px at 92% 4%,color-mix(in srgb,var(--primary) 11%,transparent),transparent 60%),
+    var(--surface);
+}
+
+/* ---------- 外层：说明 + 设备框 ---------- */
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;gap:22px}
+.intro{width:min(1080px,100%);display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.intro h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.3px}
+.intro p{margin:7px 0 0;color:var(--on-surface-2);font-size:13px;line-height:1.7;max-width:640px}
+.intro p b{color:var(--primary);font-weight:600}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tool{
+  border:1px solid var(--outline);background:var(--surface-1);color:var(--on-surface-2);
+  border-radius:var(--r-pill);padding:8px 15px;font:inherit;font-size:12px;cursor:pointer;
+  box-shadow:var(--sh-1);transition:.15s;
+}
+.tool:hover{border-color:var(--outline-strong);color:var(--on-surface)}
+.tool[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+
+/* ---------- 手机外框 ---------- */
+.phone{
+  width:392px;height:844px;border-radius:46px;background:var(--surface-1);
+  border:9px solid #10151D;box-shadow:var(--sh-2);overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+}
+.statusbar{
+  height:38px;flex:0 0 38px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;font-size:11px;font-weight:600;color:var(--on-surface);background:var(--surface-1);
+}
+.statusbar .dots{display:flex;gap:4px;align-items:center}
+.statusbar .dots i{width:5px;height:5px;border-radius:50%;background:var(--on-surface-3);display:block}
+
+/* 顶栏 */
+.appbar{
+  flex:0 0 auto;padding:6px 18px 12px;display:flex;align-items:center;gap:12px;background:var(--surface-1);
+  border-bottom:1px solid var(--outline);
+}
+.appbar .mark{
+  width:34px;height:34px;border-radius:11px;background:var(--hero);color:#fff;display:grid;place-items:center;
+  font-size:14px;font-weight:800;flex:0 0 auto;box-shadow:0 4px 12px rgba(44,128,255,.34);
+}
+.appbar .title{font-size:15px;font-weight:700;line-height:1.25}
+.appbar .title small{display:block;font-size:10px;color:var(--on-surface-3);font-weight:500;letter-spacing:1px}
+.appbar .spacer{flex:1}
+.iconbtn{
+  width:34px;height:34px;border-radius:11px;border:0;background:var(--surface-2);color:var(--on-surface-2);
+  display:grid;place-items:center;cursor:pointer;font-size:14px;transition:.15s;
+}
+.iconbtn:hover{background:var(--surface-3);color:var(--on-surface)}
+
+/* 内容区 */
+.content{flex:1;overflow:auto;padding:16px 16px 22px;scrollbar-width:thin}
+.content::-webkit-scrollbar{width:5px}
+.content::-webkit-scrollbar-thumb{background:var(--outline-strong);border-radius:9px}
+
+/* 底部导航 */
+.tabbar{
+  flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
+  background:var(--surface-1);border-top:1px solid var(--outline);padding:8px 8px 12px;
+}
+.tab{
+  border:0;background:transparent;color:var(--on-surface-3);font:inherit;font-size:10px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;border-radius:14px;
+}
+.tab svg{width:21px;height:21px;stroke-width:1.9}
+.tab[aria-selected=true]{color:var(--primary);font-weight:600}
+.tab[aria-selected=true] .ticon{background:var(--primary-container)}
+.ticon{width:50px;height:27px;border-radius:9px;display:grid;place-items:center;transition:.15s}
+
+/* ---------- 通用卡片 ---------- */
+.card{background:var(--surface-1);border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden}
+.section-title{
+  display:flex;align-items:center;justify-content:space-between;margin:20px 2px 10px;
+  font-size:12px;font-weight:700;color:var(--on-surface-2);letter-spacing:.3px;
+}
+.section-title span{font-weight:500;color:var(--on-surface-3);font-size:11px}
+.hero-title{margin:2px 2px 12px;font-size:20px;font-weight:750;letter-spacing:.2px}
+.hero-sub{margin:0 2px 16px;font-size:12px;color:var(--on-surface-2);line-height:1.7}
+
+/* ---------- 设备页 ---------- */
+.hero{
+  border-radius:var(--r-xl);background:var(--hero);padding:20px;color:#fff;position:relative;overflow:hidden;
+  box-shadow:0 10px 30px rgba(30,79,191,.30);
+}
+.hero::after{
+  content:"";position:absolute;right:-46px;top:-56px;width:190px;height:190px;border-radius:50%;
+  background:rgba(255,255,255,.13);
+}
+.hero::before{
+  content:"";position:absolute;left:-30px;bottom:-70px;width:150px;height:150px;border-radius:50%;
+  background:rgba(255,255,255,.09);
+}
+.hero .eyebrow{font-size:10px;letter-spacing:1.6px;opacity:.82;text-transform:uppercase}
+.hero h2{margin:6px 0 2px;font-size:19px;font-weight:700}
+.hero .model{font-size:11px;opacity:.86}
+.hero-body{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:14px;position:relative;z-index:1}
+.dashcam{width:132px;height:88px;flex:0 0 auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.28))}
+.chipstate{
+  display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.19);
+  border:1px solid rgba(255,255,255,.32);border-radius:var(--r-pill);padding:5px 11px;font-size:11px;font-weight:600;
+}
+.chipstate i{width:7px;height:7px;border-radius:50%;background:#8CF0B8;box-shadow:0 0 0 3px rgba(140,240,184,.28)}
+.hero-btn{
+  margin-top:14px;width:100%;border:0;border-radius:var(--r-md);background:#fff;color:#1A4FBF;
+  font:inherit;font-size:14px;font-weight:700;padding:13px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:8px;position:relative;z-index:1;box-shadow:0 6px 16px rgba(0,0,0,.16);
+}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.q{
+  background:var(--surface-1);border:0;border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:14px;
+  text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:8px;transition:.15s;color:var(--on-surface);
+}
+.q:hover{transform:translateY(-1px);box-shadow:var(--sh-2)}
+.q .ic{width:36px;height:36px;border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;font-size:17px}
+.q strong{font-size:13px;font-weight:650;display:block}
+.q small{font-size:10.5px;color:var(--on-surface-2);display:block;margin-top:2px;line-height:1.5}
+.listrow{
+  display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface-1);cursor:pointer;
+  border:0;width:100%;font:inherit;text-align:left;color:var(--on-surface);
+}
+.listrow+.listrow{border-top:1px solid var(--outline)}
+.listrow .ic{width:34px;height:34px;border-radius:11px;background:var(--surface-2);color:var(--on-surface-2);display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+.listrow .tx{flex:1;min-width:0}
+.listrow .tx strong{display:block;font-size:13px;font-weight:600}
+.listrow .tx small{display:block;font-size:10.5px;color:var(--on-surface-3);margin-top:2px}
+.listrow .arrow{color:var(--on-surface-3);font-size:15px}
+
+/* ---------- 录像页 ---------- */
+.chips{display:flex;gap:7px;overflow:auto;padding-bottom:3px;margin-bottom:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  border:1px solid var(--outline);background:var(--surface-1);color:var(--on-surface-2);
+  border-radius:var(--r-pill);padding:7px 14px;font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap;transition:.15s;
+}
+.chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+.searchbar{display:flex;gap:8px;margin-bottom:14px}
+.searchbar .f{
+  flex:1;display:flex;align-items:center;gap:8px;background:var(--surface-1);border:1px solid var(--outline);
+  border-radius:var(--r-md);padding:9px 12px;color:var(--on-surface-3);font-size:12px;
+}
+.datehead{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 9px}
+.datehead strong{font-size:12.5px;font-weight:700}
+.datehead span{font-size:10.5px;color:var(--on-surface-3)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vcard{background:var(--surface-1);border-radius:var(--r-md);box-shadow:var(--sh-1);overflow:hidden;cursor:pointer;border:0;padding:0;font:inherit;text-align:left}
+.thumb{height:92px;position:relative;display:grid;place-items:center}
+.thumb.t1{background:linear-gradient(140deg,#41556E,#22313F)}
+.thumb.t2{background:linear-gradient(140deg,#6E5B45,#3B3026)}
+.thumb.t3{background:linear-gradient(140deg,#3E5B4C,#243329)}
+.thumb.t4{background:linear-gradient(140deg,#5C4666,#33253B)}
+.thumb .road{position:absolute;inset:0;opacity:.28}
+.dur{
+  position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.62);color:#fff;border-radius:6px;
+  padding:2px 6px;font-size:10px;font-weight:600;letter-spacing:.3px;
+}
+.evtag{
+  position:absolute;left:7px;top:7px;background:var(--danger);color:#fff;border-radius:6px;
+  padding:2px 6px;font-size:9.5px;font-weight:700;
+}
+.savedtag{
+  position:absolute;right:7px;top:7px;background:rgba(255,255,255,.92);color:#157A4A;
+  border-radius:6px;padding:2px 6px;font-size:9.5px;font-weight:700;
+}
+.vmeta{padding:9px 10px 11px}
+.vmeta strong{display:block;font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vmeta small{display:block;font-size:10px;color:var(--on-surface-3);margin-top:3px}
+
+/* ---------- 传输页 ---------- */
+.task{background:var(--surface-1);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:14px;margin-bottom:10px}
+.task .top{display:flex;gap:11px;align-items:center}
+.task .thumb.mini{width:52px;height:38px;border-radius:9px;flex:0 0 auto}
+.task .info{flex:1;min-width:0}
+.task .info strong{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task .info small{font-size:10.5px;color:var(--on-surface-3);display:block;margin-top:2px}
+.bar{height:5px;border-radius:9px;background:var(--surface-3);margin-top:11px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:9px;background:var(--primary);width:62%}
+.badge{font-size:10px;font-weight:700;border-radius:var(--r-pill);padding:3px 9px;white-space:nowrap}
+.badge.run{background:var(--primary-container);color:var(--on-primary-container)}
+.badge.wait{background:var(--warning-container);color:var(--warning)}
+.badge.done{background:var(--success-container);color:var(--success)}
+
+/* ---------- 设置页 ---------- */
+.group{background:var(--surface-1);border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden;margin-bottom:12px}
+.group .ghead{padding:12px 16px 6px;font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.4px}
+
+/* ---------- 连接弹层 ---------- */
+.sheet-scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:.22s;z-index:20}
+.sheet-scrim.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;background:var(--surface-1);border-radius:28px 28px 0 0;
+  padding:10px 18px 22px;transform:translateY(102%);transition:.26s cubic-bezier(.2,.8,.25,1);z-index:21;
+  box-shadow:0 -12px 40px rgba(0,0,0,.22);
+}
+.sheet.on{transform:translateY(0)}
+.grabber{width:36px;height:4px;border-radius:9px;background:var(--outline-strong);margin:0 auto 14px}
+.sheet h3{margin:0 0 4px;font-size:17px;font-weight:700}
+.sheet .desc{margin:0 0 14px;font-size:11.5px;color:var(--on-surface-2);line-height:1.7}
+.seg{display:flex;background:var(--surface-2);border-radius:var(--r-md);padding:3px;margin-bottom:14px;gap:2px}
+.seg button{
+  flex:1;border:0;background:transparent;color:var(--on-surface-2);font:inherit;font-size:11.5px;
+  padding:8px 0;border-radius:13px;cursor:pointer;transition:.15s;
+}
+.seg button[aria-pressed=true]{background:var(--surface-1);color:var(--primary);font-weight:700;box-shadow:var(--sh-1)}
+.scanbtn{
+  width:100%;border:0;border-radius:var(--r-lg);background:var(--hero);color:#fff;font:inherit;font-size:15px;font-weight:700;
+  padding:15px 18px;cursor:pointer;display:flex;align-items:center;gap:13px;text-align:left;
+  box-shadow:0 8px 20px rgba(30,79,191,.28);
+}
+.scanbtn .sq{
+  width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);
+  display:grid;place-items:center;font-size:19px;flex:0 0 auto;
+}
+.scanbtn .lb{flex:1;min-width:0}
+.scanbtn .lb b{display:block;font-size:14.5px;font-weight:700;letter-spacing:.2px}
+.scanbtn .lb small{display:block;font-size:10.5px;font-weight:500;opacity:.82;margin-top:3px;line-height:1.5}
+.alt{display:flex;gap:9px;margin-top:11px}
+.alt button{
+  flex:1;border:1px solid var(--outline);background:var(--surface-1);color:var(--on-surface-2);font:inherit;
+  font-size:12px;padding:11px 0;border-radius:var(--r-md);cursor:pointer;
+}
+.alt button:hover{border-color:var(--primary);color:var(--primary)}
+.hint{margin-top:14px;background:var(--surface-2);border-radius:var(--r-md);padding:11px 13px;font-size:10.5px;color:var(--on-surface-2);line-height:1.8}
+.hint b{color:var(--on-surface)}
+
+/* 设计说明面板 */
+.notes{width:min(1080px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:4px}
+.note{background:var(--surface-1);border:1px solid var(--outline);border-radius:var(--r-md);padding:14px 16px}
+.note h4{margin:0 0 6px;font-size:12px;font-weight:700;color:var(--primary)}
+.note p{margin:0;font-size:11.5px;line-height:1.8;color:var(--on-surface-2)}
+.note code{background:var(--surface-2);padding:1px 5px;border-radius:5px;font-size:10.5px}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="intro">
+    <div>
+      <h1>吉行影记 · 改版预览</h1>
+      <p>同一套信息架构、同一套功能，<b>只重做视觉层</b>。对比现版最大的变化：<b>单一 Token 源</b>（不再绿系/蓝系两套 CSS 互相覆盖）、深色模式真正可用、Material 3 大圆角卡片、底部导航替代桌面侧边栏。可点底部导航切屏，右上角切深浅色。</p>
+    </div>
+    <div class="toolbar">
+      <button class="tool" id="themeBtn" aria-pressed="false">🌙 深色模式</button>
+      <button class="tool" id="sheetBtn">🔗 打开连接弹层</button>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i></span><span>100%</span></div>
+
+    <div class="appbar">
+      <div class="mark">吉</div>
+      <div class="title">吉行影记<small>留住每一程</small></div>
+      <div class="spacer"></div>
+      <button class="iconbtn" title="搜索">⌕</button>
+      <button class="iconbtn" title="帮助">?</button>
+    </div>
+
+    <div class="content" id="content"></div>
+
+    <nav class="tabbar" role="tablist">
+      <button class="tab" role="tab" data-page="device" aria-selected="true"><span class="ticon">◎</span>设备</button>
+      <button class="tab" role="tab" data-page="videos" aria-selected="false"><span class="ticon">▶</span>录像</button>
+      <button class="tab" role="tab" data-page="transfers" aria-selected="false"><span class="ticon">⇅</span>传输</button>
+      <button class="tab" role="tab" data-page="settings" aria-selected="false"><span class="ticon">⚙</span>设置</button>
+    </nav>
+
+    <div class="sheet-scrim" id="scrim"></div>
+    <div class="sheet" id="sheet">
+      <div class="grabber"></div>
+      <h3>连接记录仪</h3>
+      <p class="desc">车机热点没有互联网也没关系，App 会把网络锁在热点上，不走移动数据。</p>
+      <div class="seg" id="seg">
+        <button aria-pressed="true">自动</button><button aria-pressed="false">A7</button>
+        <button aria-pressed="false">E5</button><button aria-pressed="false">L6</button>
+      </div>
+      <button class="scanbtn"><span class="sq">⌗</span><span class="lb"><b>扫码连接车机热点</b><small>扫描车机屏幕上的二维码，自动完成 Wi-Fi 连接</small></span></button>
+      <div class="alt"><button>手动输入 IP</button><button>从相册识码</button></div>
+      <div class="hint"><b>找不到二维码？</b> 在车机记录仪页面下拉本应用可重新连接；也可在「设置 → 手动地址」中直接填写记录仪 IP（车机热点内）。</div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><h4>1 · 单一 Token 源</h4><p>现版 <code>styles.css</code>（绿）与 <code>glacier-a.css</code>（蓝）各定义一套变量，互相覆盖。改版后颜色/圆角/阴影只在 :root 定义一次，<code>[data-theme]</code> 切换整站。</p></div>
+    <div class="note"><h4>2 · 深色模式真的能用</h4><p>现版 <code>[data-theme=dark]</code> 是死代码（没有任何组件设置过 <code>data-theme</code>），且冰川蓝样式没有深色变体，一开就碎。改版把深浅色做成完整两套 Token。</p></div>
+    <div class="note"><h4>3 · 手机优先</h4><p>现版是 222px 桌面侧边栏硬压到手机（<code>mobile-tech.css</code> 130 行补丁）。改版直接底部导航 4 键，桌面版再展开为侧栏。</p></div>
+    <div class="note"><h4>4 · 不动的东西</h4><p>扫码浮层、Wi-Fi QR 修复、Rust 协议层（A7/E5/L6）、下载续传、出包脚本、签名与权限全部保留 —— 本次只动 <code>src/*.tsx</code> + CSS。</p></div>
+    <div class="note"><h4>5 · 参考来源</h4><p>卡片分组、大圆角（22–28px）、Chip 筛选、二次确认弹层的语言来自 <code>DVRMobile-Rebuild</code> 的 Compose Material3 写法，翻译成 CSS Token。</p></div>
+    <div class="note"><h4>6 · 落地成本</h4><p>样式层重整 0.5–1 天 + 4 个页面版式 1–2 天 + 移动端适配 0.5 天 + 回归（37 前端测试 / 102 项 UI 检查）0.5 天，合计 <b>3.5–7 人天</b>。</p></div>
+  </div>
+
+</div>
+
+<script>
+const dashcam = `
+<svg class="dashcam" viewBox="0 0 160 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="80" cy="98" rx="52" ry="6" fill="rgba(0,0,0,.28)"/>
+  <rect x="34" y="26" width="92" height="54" rx="16" fill="#20262E"/>
+  <rect x="34" y="26" width="92" height="54" rx="16" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+  <circle cx="62" cy="53" r="19" fill="#0C1015" stroke="#3A424C" stroke-width="3"/>
+  <circle cx="62" cy="53" r="11" fill="#1B2A3A"/>
+  <circle cx="58" cy="49" r="3.4" fill="#7FB4FF" opacity=".85"/>
+  <rect x="88" y="34" width="28" height="9" rx="4.5" fill="#2E3540"/>
+  <circle cx="111" cy="69" r="4" fill="#59E39B"/>
+  <rect x="46" y="14" width="68" height="15" rx="7.5" fill="#2A313B"/>
+  <rect x="66" y="8" width="28" height="8" rx="4" fill="#39424E"/>
+  <path d="M20 84h120" stroke="rgba(255,255,255,.16)" stroke-width="3" stroke-linecap="round"/>
+</svg>`;
+
+const road = `<svg class="road" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+  <path d="M0 120 L88 44 L112 44 L200 120Z" fill="#9FB4CC" opacity=".45"/>
+  <path d="M98 44 L102 44 L200 120" stroke="#fff" stroke-width="2" stroke-dasharray="12 14" opacity=".5"/>
+</svg>`;
+
+const pages = {
+  device: () => `
+    <div class="hero">
+      <div class="eyebrow">MY RECORDER</div>
+      <h2>银河 L6 · 星越 L</h2>
+      <div class="model">原车记录仪 · 2026 款</div>
+      <div class="hero-body">
+        ${dashcam}
+        <div style="text-align:right">
+          <span class="chipstate"><i></i>已连接</span>
+          <div style="font-size:10px;opacity:.78;margin-top:8px">192.168.43.1 · A7</div>
+        </div>
+      </div>
+    </div>
+    <button class="hero-btn">▶ 查看行车录像</button>
+
+    <div class="section-title">快捷操作 <span>4 项</span></div>
+    <div class="quick">
+      <button class="q"><span class="ic">◉</span><span><strong>实时画面</strong><small>查看记录仪画面</small></span></button>
+      <button class="q"><span class="ic">▶</span><span><strong>行车录像</strong><small>共 128 段录像</small></span></button>
+      <button class="q"><span class="ic">⇅</span><span><strong>传输任务</strong><small>正在传输 2</small></span></button>
+      <button class="q"><span class="ic">⚙</span><span><strong>设备设置</strong><small>已保存 36 段</small></span></button>
+    </div>
+
+    <div class="section-title">设备 <span></span></div>
+    <div class="card">
+      <button class="listrow"><span class="ic">⇄</span><span class="tx"><strong>管理连接</strong><small>切换协议方案 / 重新连接</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🖼</span><span class="tx"><strong>记录仪外观</strong><small>更换图片与标题</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🚗</span><span class="tx"><strong>车辆信息</strong><small>星越 L · 2026 款 · 高配</small></span><span class="arrow">›</span></button>
+    </div>`,
+
+  videos: () => `
+    <div class="hero-title">行车录像</div>
+    <div class="hero-sub">那些路过的风景，和值得保留的瞬间。</div>
+    <div class="chips">
+      <button class="chip" aria-pressed="true">全部 128</button>
+      <button class="chip" aria-pressed="false">普通 96</button>
+      <button class="chip" aria-pressed="false">紧急 12</button>
+      <button class="chip" aria-pressed="false">已保存 36</button>
+    </div>
+    <div class="searchbar"><div class="f">⌕ 搜索录像</div><div class="f" style="flex:0 0 84px;justify-content:center">▦</div></div>
+
+    <div class="datehead"><strong>2026-12-09</strong><span>12 段录像</span></div>
+    <div class="grid">
+      <button class="vcard"><div class="thumb t1">${road}<span class="dur">00:42</span></div><div class="vmeta"><strong>20261209_183042.mp4</strong><small>1080P · 18:30 · 42.1 MB</small></div></button>
+      <button class="vcard"><div class="thumb t2">${road}<span class="evtag">紧急</span><span class="dur">00:18</span></div><div class="vmeta"><strong>20261209_175510.mp4</strong><small>1080P · 17:55 · 21.4 MB</small></div></button>
+      <button class="vcard"><div class="thumb t3">${road}<span class="savedtag">已保存</span><span class="dur">01:26</span></div><div class="vmeta"><strong>20261209_164203.mp4</strong><small>1080P · 16:42 · 96.8 MB</small></div></button>
+      <button class="vcard"><div class="thumb t4">${road}<span class="dur">02:03</span></div><div class="vmeta"><strong>20261209_120011.mp4</strong><small>1080P · 12:00 · 128.3 MB</small></div></button>
+    </div>
+
+    <div class="datehead"><strong>2026-12-08</strong><span>9 段录像</span></div>
+    <div class="grid">
+      <button class="vcard"><div class="thumb t2">${road}<span class="dur">00:55</span></div><div class="vmeta"><strong>20261208_204411.mp4</strong><small>1080P · 20:44 · 51.2 MB</small></div></button>
+      <button class="vcard"><div class="thumb t1">${road}<span class="savedtag">已保存</span><span class="dur">03:12</span></div><div class="vmeta"><strong>20261208_153327.mp4</strong><small>1080P · 15:33 · 182.6 MB</small></div></button>
+    </div>`,
+
+  transfers: () => `
+    <div class="hero-title">传输任务</div>
+    <div class="hero-sub">为值得留住的瞬间，留一份原画质。</div>
+    <div class="task">
+      <div class="top">
+        <div class="thumb mini t1"></div>
+        <div class="info"><strong>20261209_183042.mp4</strong><small>26.1 MB / 42.1 MB · 正在下载</small></div>
+        <span class="badge run">62%</span>
+      </div>
+      <div class="bar"><i></i></div>
+    </div>
+    <div class="task">
+      <div class="top">
+        <div class="thumb mini t3"></div>
+        <div class="info"><strong>20261209_164203.mp4</strong><small>96.8 MB · 等待中</small></div>
+        <span class="badge wait">等待</span>
+      </div>
+      <div class="bar"><i style="width:0"></i></div>
+    </div>
+    <div class="task">
+      <div class="top">
+        <div class="thumb mini t2"></div>
+        <div class="info"><strong>20261208_153327.mp4</strong><small>182.6 MB · 已保存到相册</small></div>
+        <span class="badge done">已完成</span>
+      </div>
+    </div>
+    <div class="group">
+      <div class="ghead">本月</div>
+      <button class="listrow"><span class="ic">✓</span><span class="tx"><strong>36 段已保存</strong><small>合计 1.8 GB</small></span><span class="arrow">›</span></button>
+    </div>`,
+
+  settings: () => `
+    <div class="hero-title">设置与帮助</div>
+    <div class="hero-sub">你的录像，留在你的设备里。</div>
+    <div class="group">
+      <div class="ghead">连接与设备</div>
+      <button class="listrow"><span class="ic">⇄</span><span class="tx"><strong>连接记录仪</strong><small>已连接 · A7 · 192.168.43.1</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🛰</span><span class="tx"><strong>连接方案</strong><small>自动识别</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">📶</span><span class="tx"><strong>网络自检</strong><small>Wi-Fi 绑定正常</small></span><span class="arrow">›</span></button>
+    </div>
+    <div class="group">
+      <div class="ghead">下载与保存</div>
+      <button class="listrow"><span class="ic">📁</span><span class="tx"><strong>保存目录</strong><small>相册 / 吉行影记</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">⬇</span><span class="tx"><strong>下载时自动打码</strong><small>关闭</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🎚</span><span class="tx"><strong>播放音量</strong><small>跟随系统</small></span><span class="arrow">›</span></button>
+    </div>
+    <div class="group">
+      <div class="ghead">记录仪参数</div>
+      <button class="listrow"><span class="ic">●</span><span class="tx"><strong>开始 / 停止录像</strong><small>需车机确认</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🎤</span><span class="tx"><strong>录像录音</strong><small>开启</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">⏱</span><span class="tx"><strong>授权时长</strong><small>30 分钟</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🗑</span><span class="tx"><strong>格式化存储卡</strong><small>需要二次确认</small></span><span class="arrow">›</span></button>
+    </div>
+    <div class="group">
+      <div class="ghead">帮助</div>
+      <button class="listrow"><span class="ic">📄</span><span class="tx"><strong>运行日志</strong><small>本地保存，不含密码与 VIN</small></span><span class="arrow">›</span></button>
+      <button class="listrow"><span class="ic">🛡</span><span class="tx"><strong>隐私说明</strong><small>不联网、不上传</small></span><span class="arrow">›</span></button>
+    </div>`
+};
+
+const content = document.getElementById('content');
+let current = 'device';
+function render(name){
+  current = name;
+  content.innerHTML = pages[name]();
+  content.scrollTop = 0;
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', String(t.dataset.page===name)));
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>render(t.dataset.page)));
+render('device');
+
+const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+function toggleSheet(on){
+  sheet.classList.toggle('on', on);
+  scrim.classList.toggle('on', on);
+}
+document.getElementById('sheetBtn').addEventListener('click',()=>toggleSheet(!sheet.classList.contains('on')));
+scrim.addEventListener('click',()=>toggleSheet(false));
+
+document.getElementById('themeBtn').addEventListener('click',e=>{
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+  e.currentTarget.setAttribute('aria-pressed', String(!dark));
+  e.currentTarget.textContent = dark?'🌙 深色模式':'☀️ 浅色模式';
+});
+
+document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+}));
+document.querySelectorAll('.chips .chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('.chips .chip').forEach(x=>x.setAttribute('aria-pressed', String(x===c)));
+}));
+</script>
+</body>
+</html>

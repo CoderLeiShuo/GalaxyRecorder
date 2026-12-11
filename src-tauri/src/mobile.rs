@@ -69,7 +69,7 @@ pub async fn call(
             {
                 300
             } else if operation == "connectWifi" || operation == "searchRecorderWifi" {
-                60
+                120
             } else {
                 30
             }),

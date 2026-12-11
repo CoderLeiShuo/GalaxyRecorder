@@ -17,11 +17,15 @@ export default function ConnectDialog({ profile,onProfileChange,busy, connecting
   async function scan(image: boolean) {
     setScanning(true); setError('');
     try {
-      const result = await nativeMedia<{ text: string | null }>(image ? 'scanImage' : 'scan');
-      if (!result.text) return;
+      const result = await nativeMedia<{ text: string | null; cancelled?: boolean }>(image ? 'scanImage' : 'scan');
+      if (result.cancelled) return;
+      if (!result.text) { setError(image ? '图片中没有识别到二维码，请换一张清晰图片' : '没有识别到二维码，请对准车机热点二维码后重试'); return; }
       await nativeMedia('connectWifi', parseWifiQr(result.text));
       await onConnect({force:true}); onClose();
-    } catch (error) { setError(String(error).includes('二维码') ? String(error) : '连接未完成，请确认热点已开启，并允许系统连接后重试。'); }
+    } catch (error) {
+      const message = String(error ?? '').trim();
+      setError(message || '连接未完成，请确认热点已开启，并允许系统连接后重试。');
+    }
     finally { setScanning(false); }
   }
   async function search(){setScanning(true);setError('');try{await nativeMedia('searchRecorderWifi',{password:openWifi?'':password});await onConnect({force:true,profile:profile==='AUTO'?'E5':profile});onClose();}catch(error){setError(String(error));}finally{setScanning(false);}}
@@ -32,7 +36,7 @@ export default function ConnectDialog({ profile,onProfileChange,busy, connecting
     <p className="modal-description">{ios ? '开启车机热点与记录仪，先在 iPhone 的系统设置中连接车机 Wi-Fi，再回到这里点「连接」。首次连接请允许访问本地网络。' : '开启车机热点与记录仪，连接热点后点「连接」，或扫描车机热点二维码。'}</p>
     {error && <div className="form-error" role="alert">{error}</div>}
     {busy && <p className="form-error">传输中，请先暂停下载再切换连接。</p>}
-    {working && <p className="connection-progress" role="status"><LoaderCircle className="spinning" size={15} />正在连接，请稍候…</p>}
+    {working && <p className="connection-progress" role="status"><LoaderCircle className="spinning" size={15} />{scanning ? '正在识别并连接热点，请在系统弹窗中确认…' : '正在连接，请稍候…'}</p>}
     <button className="connection-scheme-trigger" aria-label="选择连接方案" disabled={working||busy} onClick={()=>setSchemeOpen(true)}><span><small>连接方案</small><strong>{connectionProfiles.find(option=>option.value===profile)?.label}</strong><span>{connectionProfiles.find(option=>option.value===profile)?.description}</span></span><ChevronRight size={20}/></button>
     {!recorder && <button className="primary-button full-width automatic-connect" disabled={working || busy} onClick={() => void connect({force:true})}><Wifi size={18} />连接记录仪</button>}
     {connecting && <button className="quiet-button full-width" onClick={onCancel}>取消连接</button>}

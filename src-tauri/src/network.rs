@@ -30,6 +30,9 @@ pub struct NetworkInfo {
     pub bound: bool,
     pub default_transport: String,
     pub message: String,
+    /// True while a QR hotspot joined but the system has not assigned an address yet.
+    #[serde(default)]
+    pub pending: bool,
 }
 
 #[cfg(target_os = "android")]
@@ -104,20 +107,26 @@ pub async fn inspect(app: &AppHandle) -> Result<NetworkInfo, String> {
     }
 }
 
-pub async fn prepare(app: &AppHandle, multicast: bool) -> Result<NetworkInfo, String> {
+async fn prepare_info(app: &AppHandle, multicast: bool) -> Result<NetworkInfo, String> {
     #[cfg(target_os = "ios")]
-    let info = {
+    {
         let _ = multicast;
-        inspect(app).await?
-    };
+        inspect(app).await
+    }
     #[cfg(target_os = "android")]
-    let info: NetworkInfo =
-        mobile_call(app, "prepare", serde_json::json!({"multicast":multicast})).await?;
+    {
+        let info: NetworkInfo =
+            mobile_call(app, "prepare", serde_json::json!({"multicast":multicast})).await?;
+        Ok(info)
+    }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let info = {
+    {
         let _ = (app, multicast);
-        desktop_info()?
-    };
+        desktop_info()
+    }
+}
+
+fn validate(info: NetworkInfo) -> Result<NetworkInfo, String> {
     if !info.available {
         return Err(info.message);
     }
@@ -126,6 +135,29 @@ pub async fn prepare(app: &AppHandle, multicast: bool) -> Result<NetworkInfo, St
         return Err("无法将记录仪请求切换到 Wi-Fi，请重新连接车机热点".into());
     }
     Ok(info)
+}
+
+pub async fn prepare(app: &AppHandle, multicast: bool) -> Result<NetworkInfo, String> {
+    validate(prepare_info(app, multicast).await?)
+}
+
+/// Binds the app to the hotspot. The system may still be handing out an address right
+/// after a QR connection, so the caller can retry instead of falling back to cellular.
+pub async fn prepare_retry(
+    app: &AppHandle,
+    multicast: bool,
+    delays: &[u64],
+) -> Result<NetworkInfo, String> {
+    let mut result = prepare_info(app, multicast).await;
+    for delay in delays {
+        match &result {
+            Ok(info) if info.pending => {}
+            _ => break,
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(*delay)).await;
+        result = prepare_info(app, multicast).await;
+    }
+    validate(result?)
 }
 
 pub async fn end_discovery(app: &AppHandle) {
@@ -182,5 +214,6 @@ fn desktop_info() -> Result<NetworkInfo, String> {
         } else {
             "请先连接车机热点".into()
         },
+        pending: false,
     })
 }

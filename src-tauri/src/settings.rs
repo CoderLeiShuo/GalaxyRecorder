@@ -322,8 +322,28 @@ pub async fn confirm_vehicle(
     Ok(memory)
 }
 
+const PRESET_DEVICE_IMAGES: [&str; 15] = [
+    "/images/vehicles/xingyue-l.webp",
+    "/images/vehicles/xingrui.webp",
+    "/images/vehicles/boyue.webp",
+    "/images/vehicles/galaxy-xingjian7.webp",
+    "/images/vehicles/galaxy-xingyao7.webp",
+    "/images/vehicles/galaxy-xingyao8.webp",
+    "/images/vehicles/galaxy-a7.webp",
+    "/images/vehicles/galaxy-e5.webp",
+    "/images/vehicles/galaxy-l6.webp",
+    "/images/vehicles/galaxy-l7.webp",
+    "/images/vehicles/lynk-07.webp",
+    "/images/vehicles/lynk-08.webp",
+    "/images/vehicles/galaxy-m7.webp",
+    "/images/vehicles/galaxy-tt.webp",
+    "/images/vehicles/xingyuan.webp",
+];
 fn validate_device_image(value: &str) -> Result<(), String> {
     use base64::Engine;
+    if PRESET_DEVICE_IMAGES.contains(&value) {
+        return Ok(());
+    }
     if value.len() > 4 * 1024 * 1024 {
         return Err("图片内容过大".into());
     }
@@ -464,6 +484,8 @@ mod appearance_tests {
             "data:image/svg+xml,<svg/>",
             "data:image/png;base64,bad",
             "/outside/file.png",
+            "/images/vehicles/unknown.webp",
+            "/images/vehicles/../galaxy-a7.webp",
         ] {
             assert!(apply_appearance(&mut settings, "image", Some(bad.into()), None).is_err());
             assert_eq!(settings.device_image.as_deref(), Some(png));
@@ -471,6 +493,27 @@ mod appearance_tests {
         apply_appearance(&mut settings, "image", None, None).unwrap();
         assert!(settings.device_image.is_none());
         assert_eq!(settings.connection_profile, "L6");
+    }
+    #[test]
+    fn preset_vehicle_images_are_accepted() {
+        let mut settings = Settings::default();
+        for image in PRESET_DEVICE_IMAGES {
+            apply_appearance(&mut settings, "image", Some(image.into()), None).unwrap();
+            assert_eq!(settings.device_image.as_deref(), Some(image));
+        }
+        assert!(apply_appearance(
+            &mut settings,
+            "image",
+            Some("/images/vehicles/not-a-model.webp".into()),
+            None
+        )
+        .is_err());
+        assert_eq!(
+            settings.device_image.as_deref(),
+            Some(PRESET_DEVICE_IMAGES[14])
+        );
+        apply_appearance(&mut settings, "image", None, None).unwrap();
+        assert!(settings.device_image.is_none());
     }
     #[test]
     fn existing_install_gets_original_title_and_picture() {

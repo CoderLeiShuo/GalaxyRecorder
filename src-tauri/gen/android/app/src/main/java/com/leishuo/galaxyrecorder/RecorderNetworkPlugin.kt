@@ -104,7 +104,23 @@ class RecorderNetworkPlugin(private val activity: Activity) : Plugin(activity) {
         val links = candidates()
         val active = connectivity.activeNetwork
         val currentIp=currentWifiIp()
-        val chosen = links.firstOrNull { it.first == RecorderWifiSelection.requested }
+        val requestedLink = links.firstOrNull { it.first == RecorderWifiSelection.requested }
+        val pending = RecorderWifiSelection.requested != null && requestedLink == null
+        if (pending) {
+            // The joined hotspot has no address yet. Reporting cellular here would make the
+            // app send recorder traffic over mobile data, so wait for the hotspot instead.
+            return JSObject().apply {
+                put("platform", "android")
+                put("available", false)
+                put("pending", true)
+                put("selected", JSONObject.NULL)
+                put("networks", JSONArray().apply { links.forEach { put(it.second) } })
+                put("bound", false)
+                put("defaultTransport", defaultTransport())
+                put("message", "车机热点正在分配地址，请稍候")
+            }
+        }
+        val chosen = requestedLink
             ?: links.firstOrNull { it.first == active }
             ?: links.firstOrNull { currentIp!=null && it.second.optString("ip")==currentIp }
             ?: links.firstOrNull { it.first == selectedNetwork }
@@ -113,6 +129,7 @@ class RecorderNetworkPlugin(private val activity: Activity) : Plugin(activity) {
         return JSObject().apply {
             put("platform", "android")
             put("available", chosen != null)
+            put("pending", false)
             put("selected", chosen?.second ?: JSONObject.NULL)
             put("networks", JSONArray().apply { links.forEach { put(it.second) } })
             put("bound", chosen != null && connectivity.boundNetworkForProcess == chosen.first)
@@ -135,6 +152,12 @@ class RecorderNetworkPlugin(private val activity: Activity) : Plugin(activity) {
     fun prepare(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(PrepareNetworkArgs::class.java)
+            val requested = RecorderWifiSelection.requested
+            if (requested != null && connectivity.getLinkProperties(requested)?.linkAddresses?.none { RecorderAddresses.local(it.address) } != false) {
+                // The hotspot just joined; report the pending state so the caller retries
+                // instead of silently binding the app to the cellular network.
+                invoke.resolve(info()); return
+            }
             val links = candidates()
             val active = connectivity.activeNetwork
             val currentIp=currentWifiIp()

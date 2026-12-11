@@ -31,7 +31,9 @@ export function playerTime(value: number) {
   const seconds = Math.floor(Math.max(0, Number.isFinite(value) ? value : 0));
   return (seconds >= 3600 ? Math.floor(seconds / 3600) + ':' : '') + Math.floor(seconds / 60 % 60).toString().padStart(2, '0') + ':' + (seconds % 60).toString().padStart(2, '0');
 }
-export function parseWifiQr(text: string): { ssid: string; password: string } {
+export type WifiQr = { ssid: string; password: string; type: string; hidden: boolean };
+const wifiQrTypes = ['WPA', 'WPA2', 'WPA3', 'SAE', 'NOPASS'];
+export function parseWifiQr(text: string): WifiQr {
   if (!text.startsWith('WIFI:')) throw new Error('这不是 Wi-Fi 热点二维码');
   const fields: Record<string, string> = {}; let token = ''; let escaped = false;
   for (const char of text.slice(5) + ';') {
@@ -40,7 +42,12 @@ export function parseWifiQr(text: string): { ssid: string; password: string } {
     else if (char === ';') { const i = token.indexOf(':'); if (i > 0) fields[token.slice(0, i)] = token.slice(i + 1); token = ''; }
     else token += char;
   }
-  if (!fields.S) throw new Error('二维码中没有热点名称');
-  if (fields.T && !['WPA', 'WPA2', 'nopass'].includes(fields.T)) throw new Error('请在系统设置中连接此加密类型的热点');
-  return { ssid: fields.S, password: fields.P ?? '' };
+  const ssid = fields.S ?? '';
+  if (!ssid) throw new Error('二维码中没有热点名称');
+  if (new TextEncoder().encode(ssid).length > 32) throw new Error('二维码中的热点名称过长');
+  const password = fields.P ?? '';
+  const type = (fields.T ?? '').trim().toUpperCase() || (password ? 'WPA' : 'NOPASS');
+  if (!wifiQrTypes.includes(type)) throw new Error('请在系统设置中连接此加密类型的热点');
+  if (type !== 'NOPASS' && (password.length < 8 || password.length > 63)) throw new Error('二维码中的热点密码长度不正确');
+  return { ssid, password, type, hidden: (fields.H ?? '').trim().toLowerCase() === 'true' };
 }

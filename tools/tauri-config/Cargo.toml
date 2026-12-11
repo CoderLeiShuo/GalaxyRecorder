@@ -1,0 +1,15 @@
+[package]
+name = "tauri-config-expander"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# The version is pinned to the one used by the app so the generated file is
+# identical to the one the Tauri CLI writes into the Android assets.
+[dependencies]
+tauri-utils = { version = "=2.10.2" }
+serde_json = "1"
+
+[[bin]]
+name = "tauri-config-expander"
+path = "src/main.rs"

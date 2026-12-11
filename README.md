@@ -2,6 +2,18 @@
 
 Tauri 2 + React 手机与电脑行车记录仪客户端，优先适配 2026 款星越 L。原名“银河记录仪”，应用标识和签名沿用旧版，保留已有录像和设置。
 
+## 扫码连接车机热点修正
+
+修正 0.8.5 扫码后连不上车机热点的问题。对照原 APP 反汇编，按原版规则保留二维码里的加密类型与隐藏热点标志，支持 WPA3/SAE 与隐藏热点；热点地址尚未下发时等待分配，不再退回蜂窝数据；失败时显示系统返回的真实原因。详见 [扫码连接修正](analysis/FIXES-WIFI-QR.md)。
+
+扫码界面同时改成应用内浮层：半透明遮罩盖在当前界面上，中间是居中的**正方形**取景卡片，不再是自动全屏的横屏页面，取景框横竖屏都是正方形。取景框几何由 `RecorderScanFrame` 统一计算，画框与解码裁剪区保持一致。
+
+安装包：`output/jixing-yingji-0.8.5-wifi-qr-fix-arm64-test.apk`，签名与之前的 0.8.5 测试包不同，需先卸载旧测试版；本轮带扫码浮层的包与上一轮修正版签名一致，可直接覆盖安装。构建与验证记录见 [0.8.5 扫码修正版说明](analysis/RELEASE-0.8.5-wifi-qr.md)。
+
+## 记录仪车型图片库
+
+「更换记录仪图片」新增「按车型选择」：内置 15 个适配车型的官方透明底车图，点选即可替换首页的记录仪展示位，仍支持上传自己的 PNG/WebP。预置图以静态 WebP 存放，不写入设置，15 张合计约 452 KB；后端只接受这 15 个固定路径，其他路径和自定义上传继续按原规则校验。详见 [车型图库说明](analysis/VEHICLE-IMAGE-GALLERY.md)。
+
 ## iOS 0.8.5 自签名测试版
 
 新增 arm64 真机未签名 IPA，最低 iOS 15。保留现有界面和 01 版图标；接入照片库保存/回看/分享/删除、原生剪辑与不透明遮挡、系统音量和屏幕常亮。Wi-Fi 由用户先在系统设置中连接；RTSP 实时预览尚未适配，仍需 iPhone 与实车联调。
@@ -195,6 +207,17 @@ Android 环境需要 Android SDK/NDK、JDK 和 Rust Android target。Windows Pow
 $env:GALAXY_TEST_SIGNING = '1'
 npm run tauri -- android build --target aarch64 --apk --ci
 ```
+
+仓库路径含中文、或构建机没有开发者模式（无法创建符号链接）时，用封装脚本：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build_android.ps1
+```
+
+脚本把 cargo target 目录放到纯 ASCII 路径（NDK 的 `ld.lld` 打不开含非 ASCII 字符的路径）、
+补上生产构建必需的 `tauri/custom-protocol` 特性（否则前端不内嵌，APK 打开白屏）、自行复制
+原生库到 `jniLibs` 并跳过建符号链接的 Gradle 任务。`tools/setup_android_env.ps1` 用来准备
+JDK/SDK/NDK/Rust 环境变量，`tools/verify_apk.py` 校验产物的签名、版本、对齐与内嵌资源。
 
 在无法访问 Google Maven 的网络中，可在构建时设置 `GALAXY_MAVEN_MIRROR=1`，仅对 AndroidX 依赖启用可选镜像；默认仍使用官方源。macOS 本机配置还需设置 `JAVA_HOME`、`ANDROID_HOME`、`NDK_HOME` 与 `CARGO_TARGET_DIR`。
 

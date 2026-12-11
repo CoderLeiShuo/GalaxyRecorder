@@ -353,6 +353,93 @@ mod tests {
         server.abort();
     }
     #[tokio::test]
+    async fn accepts_full_partial_content_without_range_request() {
+        // Some recorders (reported for Galaxy TT) answer a plain GET with 206 and a
+        // Content-Range covering the whole file. The downloader must use the
+        // Content-Range total instead of rejecting the non-200 status.
+        let app = Router::new().route(
+            "/v.mp4",
+            get(|| async {
+                (
+                    Code::PARTIAL_CONTENT,
+                    [
+                        ("content-range", "bytes 0-15/16".to_string()),
+                        ("content-length", "16".to_string()),
+                        ("etag", "\"tt\"".to_string()),
+                    ],
+                    b"abcdefghijklmnop".to_vec(),
+                )
+                    .into_response()
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v.mp4", listener.local_addr().unwrap());
+        let server = tokio::spawn(async { axum::serve(listener, app).await.unwrap() });
+        let path = std::env::temp_dir().join(format!("galaxy-{}.part", uuid::Uuid::new_v4()));
+        assert_eq!(
+            download(
+                &Client::new(),
+                &url,
+                &path,
+                Arc::new(AtomicBool::new(false)),
+                |_, _| {}
+            )
+            .await
+            .unwrap(),
+            16
+        );
+        assert_eq!(tokio::fs::read(&path).await.unwrap(), b"abcdefghijklmnop");
+        remove_checkpoint(&path).await;
+        tokio::fs::remove_file(path).await.unwrap();
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn rejects_segmented_206_instead_of_publishing_short_file() {
+        // A 206 that does not reach the end of the file, or whose total length is
+        // unknown ("*"), must fail before anything is written. TT reports a full-file
+        // 206 (covered above), but a segmented range must never be saved as complete.
+        for (range, body) in [
+            ("bytes 0-7/16", b"abcdefgh".to_vec()),
+            ("bytes 0-15/*", b"abcdefghijklmnop".to_vec()),
+        ] {
+            let app = Router::new().route(
+                "/v.mp4",
+                get(move || {
+                    let range = range.to_string();
+                    let body = body.clone();
+                    async move {
+                        (
+                            Code::PARTIAL_CONTENT,
+                            [
+                                ("content-range", range),
+                                ("content-length", body.len().to_string()),
+                            ],
+                            body,
+                        )
+                            .into_response()
+                    }
+                }),
+            );
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}/v.mp4", listener.local_addr().unwrap());
+            let server = tokio::spawn(async { axum::serve(listener, app).await.unwrap() });
+            let path = std::env::temp_dir().join(format!("galaxy-{}.part", uuid::Uuid::new_v4()));
+            assert!(download(
+                &Client::new(),
+                &url,
+                &path,
+                Arc::new(AtomicBool::new(false)),
+                |_, _| {}
+            )
+            .await
+            .is_err());
+            assert!(!path.exists(), "a rejected response must not create a file");
+            server.abort();
+        }
+    }
+
+    #[tokio::test]
     async fn ignored_range_and_changed_recording_restart_safely() {
         for (ignore, prefix) in [(true, b"abcdef".as_slice()), (false, b"XXXXXX".as_slice())] {
             let (url, server) = server(ignore, false).await;

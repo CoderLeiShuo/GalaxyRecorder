@@ -1,0 +1,42 @@
+{
+  "File": "jixing-yingji-0.8.5-wifi-qr-fix-arm64-test.apk",
+  "ProductName": "吉行影记",
+  "Version": "0.8.5",
+  "VersionCode": 8005,
+  "BuiltAt": "2026-12-11T10:47:20+08:00",
+  "Stack": "Tauri 2 + React + TypeScript + Rust; Android Kotlin media and network plugins",
+  "Bytes": 13623072,
+  "MiB": 12.99,
+  "SHA256": "1cbab53521af0adfa21fe7471a7b100ae2211321a291d79b5ba71b76b46f846d",
+  "SignatureVerified": true,
+  "SigningCertificateSHA256": "65afc40f1bf3e3aa68eed64235c196f2ccd5f983a3b8c963360bc5877dcd3ad5",
+  "SignatureCompatibleWith084": false,
+  "ZipAlignment16KBVerified": true,
+  "ZipCRCVerified": true,
+  "NativeLibraries": [
+    "lib/arm64-v8a/libgalaxy_recorder_lib.so"
+  ],
+  "NativeLibraryBytes": 10846936,
+  "NativeLibrarySHA256": "1ae6f227f6acd3d25894ec01596094f2464aa271fd2b4c54b83ba64402f7425d",
+  "ElfLoadAlignment": [
+    16384,
+    16384,
+    16384
+  ],
+  "PackagedNativeMatchesBuild": true,
+  "AndroidAssetFiles": [
+    "assets/dexopt/baseline.prof",
+    "assets/dexopt/baseline.profm",
+    "assets/tauri.conf.json"
+  ],
+  "TauriConfigAssetPresent": true,
+  "PackagedFrontendAssets": [
+    "index-BDlJo4ay.js",
+    "index-D05K_3gA.css"
+  ],
+  "PackagedFrontendMatchesBuild": true,
+  "PackagedFrontendEmbeddedInNativeLibrary": true,
+  "Installed": false,
+  "LaunchVerified": false,
+  "VehicleVerified": false
+}

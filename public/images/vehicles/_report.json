@@ -1,0 +1,137 @@
+[
+ {
+  "slug": "galaxy-a7",
+  "label": "银河A7",
+  "page": "https://www.galaxy-geely.com/A7",
+  "file": "/images/vehicles/galaxy-a7.webp",
+  "width": 900,
+  "height": 282,
+  "bytes": 38432
+ },
+ {
+  "slug": "galaxy-e5",
+  "label": "银河E5",
+  "page": "https://www.galaxy-geely.com/quanxinE5",
+  "file": "/images/vehicles/galaxy-e5.webp",
+  "width": 650,
+  "height": 245,
+  "bytes": 24280
+ },
+ {
+  "slug": "galaxy-l6",
+  "label": "银河L6",
+  "page": "https://www.galaxy-geely.com/l6",
+  "file": "/images/vehicles/galaxy-l6.webp",
+  "width": 900,
+  "height": 307,
+  "bytes": 33346
+ },
+ {
+  "slug": "galaxy-l7",
+  "label": "银河L7",
+  "page": "https://www.galaxy-geely.com/l7EMi",
+  "file": "/images/vehicles/galaxy-l7.webp",
+  "width": 623,
+  "height": 248,
+  "bytes": 22762
+ },
+ {
+  "slug": "galaxy-m7",
+  "label": "银河M7",
+  "page": "https://www.galaxy-geely.com/M7",
+  "file": "/images/vehicles/galaxy-m7.webp",
+  "width": 695,
+  "height": 261,
+  "bytes": 34936
+ },
+ {
+  "slug": "galaxy-tt",
+  "label": "银河TT",
+  "page": "https://www.galaxy-geely.com/YHTT",
+  "file": "/images/vehicles/galaxy-tt.webp",
+  "width": 750,
+  "height": 231,
+  "bytes": 32412
+ },
+ {
+  "slug": "galaxy-xingjian7",
+  "label": "银河星舰7",
+  "page": "https://www.galaxy-geely.com/p145",
+  "file": "/images/vehicles/galaxy-xingjian7.webp",
+  "width": 672,
+  "height": 269,
+  "bytes": 32758
+ },
+ {
+  "slug": "galaxy-xingyao7",
+  "label": "银河星耀7",
+  "page": "https://www.galaxy-geely.com/xingyao7",
+  "file": "/images/vehicles/galaxy-xingyao7.webp",
+  "width": 728,
+  "height": 231,
+  "bytes": 29636
+ },
+ {
+  "slug": "galaxy-xingyao8",
+  "label": "银河星耀8",
+  "page": "https://www.galaxy-geely.com/P171",
+  "file": "/images/vehicles/galaxy-xingyao8.webp",
+  "width": 750,
+  "height": 234,
+  "bytes": 28054
+ },
+ {
+  "slug": "xingyue-l",
+  "label": "星越L",
+  "page": "https://xingyue.geely.com/xingyuel",
+  "file": "/images/vehicles/xingyue-l.webp",
+  "width": 720,
+  "height": 289,
+  "bytes": 47276
+ },
+ {
+  "slug": "xingrui",
+  "label": "星瑞",
+  "page": "https://preface.geely.com/preface",
+  "file": "/images/vehicles/xingrui.webp",
+  "width": 648,
+  "height": 208,
+  "bytes": 25808
+ },
+ {
+  "slug": "boyue",
+  "label": "博越",
+  "page": "https://boyue.geely.com/2027kuanboyue",
+  "file": "/images/vehicles/boyue.webp",
+  "width": 720,
+  "height": 281,
+  "bytes": 26306
+ },
+ {
+  "slug": "xingyuan",
+  "label": "星愿",
+  "page": "https://xy.geely.com/jlxy",
+  "file": "/images/vehicles/xingyuan.webp",
+  "width": 638,
+  "height": 264,
+  "bytes": 23920
+ },
+ {
+  "slug": "lynk-07",
+  "label": "领克07",
+  "page": "https://www.lynkco.com.cn/cars/07",
+  "file": "/images/vehicles/lynk-07.webp",
+  "width": 900,
+  "height": 292,
+  "bytes": 37906
+ },
+ {
+  "slug": "lynk-08",
+  "label": "领克08",
+  "page": "https://www.lnkco.com.cn/cars/08",
+  "file": "/images/vehicles/lynk-08.webp",
+  "width": 652,
+  "height": 245,
+  "bytes": 25114
+ }
+]

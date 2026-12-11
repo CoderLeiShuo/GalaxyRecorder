@@ -11,6 +11,7 @@
     "custom image retains transparent pixels",
     "alias and image survive restart without changing identified model",
     "default recorder image restores",
+    "all 15 model pictures apply from the built-in gallery",
     "invalid image leaves current picture intact",
     "reset restores automatic combined title",
     "context menus and image long press callouts are disabled",

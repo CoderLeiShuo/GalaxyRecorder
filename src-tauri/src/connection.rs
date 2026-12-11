@@ -383,7 +383,7 @@ pub async fn connect(
     let selected_profile = state.profile();
     let result = async {
         let address = authority(&address)?;
-        let info = network::prepare(app, false).await?;
+        let info = network::prepare_retry(app, false, &[300,700,1500,3000]).await?;
         state.log(
             "network",
             format!(
@@ -507,6 +507,17 @@ pub async fn check_recorder_connection(
 ) -> Result<Health, String> {
     let address = authority(&address)?;
     let info = network::inspect(&app).await?;
+    if info.pending {
+        // The hotspot joined but the address is not assigned yet. This is a transient
+        // state, so do not report it as a lost connection.
+        state.log("connection-check", "车机热点正在分配地址");
+        return Ok(Health {
+            connected: false,
+            definitive: false,
+            reason: Some("车机热点正在分配地址，请稍候".into()),
+            recorder: None,
+        });
+    }
     if let Some(reason) = network_issue(&info, network_id.as_deref()) {
         state.log("connection-check", &reason);
         return Ok(Health {
@@ -682,7 +693,7 @@ pub async fn discover(
     let selected_profile = state.profile();
     let result=async {
         let mut ready=network::prepare(app,true).await;
-        for delay in [400,1200] {
+        for delay in [300,700,1500,3000,5000] {
             if ready.is_ok(){break;}
             if state.cancelled(generation){return Err("连接已取消".into());}
             tokio::time::sleep(Duration::from_millis(delay)).await;
@@ -785,6 +796,7 @@ mod tests {
             }),
             networks: vec![],
             message: String::new(),
+            pending: false,
         };
         assert!(network_issue(&info, Some("car-wifi")).is_none());
         assert!(network_issue(&info, Some("different-wifi")).is_some());
@@ -813,6 +825,7 @@ mod tests {
             bound: true,
             default_transport: "cellular".into(),
             message: String::new(),
+            pending: false,
         };
         let hosts = candidates(&info, Some("10.205.21.7:8080"), None).unwrap();
         assert_eq!(hosts[0], "10.205.21.7:8080");
